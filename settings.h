@@ -106,6 +106,7 @@ struct AccountSettings {
 	CString cmdCallEnd;
 	CString cmdIncomingCall;
 	CString cmdCallAnswer;
+	CString settingsPassword;
 	AccountSettings();
 	void Init();
 	bool AccountLoad(int id, Account *account);

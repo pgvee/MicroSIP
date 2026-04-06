@@ -75,8 +75,15 @@ struct SIPURI {
 };
 
 struct Contact {
-	CString number;
-	CString name;
+	CString number;       // Telefone
+	CString name;         // Nome
+	CString email;        // E-mail
+	CString description;  // Descricao
+	CString contactType;  // Tipo
+	CString internalCode; // Cod. Interno
+	CString corporateName;// Razao Social
+	CString position;     // Cargo
+	CString document;     // Documento
 	BOOL presence;
 	BOOL directory;
 	time_t presenceTime;

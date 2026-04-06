@@ -108,6 +108,7 @@
   <ItemGroup>
     <ClCompile Include="AccountDlg.cpp" />
     <ClCompile Include="AddDlg.cpp" />
+    <ClCompile Include="PasswordDlg.cpp" />
     <ClCompile Include="addons.cpp" />
     <ClCompile Include="BaseDialog.cpp" />
     <ClCompile Include="ButtonDialer.cpp" />
@@ -138,6 +139,7 @@
   <ItemGroup>
     <ClInclude Include="AccountDlg.h" />
     <ClInclude Include="AddDlg.h" />
+    <ClInclude Include="PasswordDlg.h" />
     <ClInclude Include="addons.h" />
     <ClInclude Include="BaseDialog.h" />
     <ClInclude Include="ButtonDialer.h" />

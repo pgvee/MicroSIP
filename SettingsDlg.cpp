@@ -253,6 +253,8 @@ BOOL SettingsDlg::OnInitDialog()
 	}
 	combobox->SetCurSel(i);
 
+	GetDlgItem(IDC_SETTINGS_PASSWORD)->SetWindowText(accountSettings.settingsPassword);
+
 	return TRUE;
 }
 
@@ -425,6 +427,9 @@ void SettingsDlg::OnBnClickedOk()
 		default:
 			accountSettings.updatesInterval=_T("");
 	}
+
+	GetDlgItem(IDC_SETTINGS_PASSWORD)->GetWindowText(accountSettings.settingsPassword);
+	accountSettings.settingsPassword.Trim();
 
 	accountSettings.SettingsSave();
 	mainDlg->PJCreate();

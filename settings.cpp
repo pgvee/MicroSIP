@@ -299,6 +299,10 @@ void AccountSettings::Init()
 	GetPrivateProfileString(_T("Settings"),_T("cmdCallAnswer"), NULL, ptr, 256, iniFile);
 	cmdCallAnswer.ReleaseBuffer();
 
+	ptr = settingsPassword.GetBuffer(255);
+	GetPrivateProfileString(_T("Settings"),_T("settingsPassword"), NULL, ptr, 256, iniFile);
+	settingsPassword.ReleaseBuffer();
+
 	ptr = str.GetBuffer(255);
 	GetPrivateProfileString(_T("Settings"),_T("enableLog"), NULL, ptr, 256, iniFile);
 	str.ReleaseBuffer();
@@ -650,4 +654,5 @@ void AccountSettings::SettingsSave()
 	WritePrivateProfileString(_T("Settings"),_T("cmdCallEnd"),cmdCallEnd,iniFile);
 	WritePrivateProfileString(_T("Settings"),_T("cmdIncomingCall"),cmdIncomingCall,iniFile);
 	WritePrivateProfileString(_T("Settings"),_T("cmdCallAnswer"),cmdCallAnswer,iniFile);
+	WritePrivateProfileString(_T("Settings"),_T("settingsPassword"),settingsPassword,iniFile);
 }

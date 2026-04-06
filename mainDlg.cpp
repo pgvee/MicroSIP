@@ -27,6 +27,7 @@
 #include "langpack.h"
 #include "jumplist.h"
 #include "atlenc.h"
+#include "PasswordDlg.h"
 
 #include <io.h>
 #include <afxinet.h>
@@ -1231,6 +1232,13 @@ void CmainDlg::OnMenuAccountEdit(UINT nID)
 void CmainDlg::OnMenuSettings()
 {
 	if (!accountSettings.hidden) {
+		if (!accountSettings.settingsPassword.IsEmpty()) {
+			PasswordDlg dlg(this);
+			if (dlg.DoModal() != IDOK || dlg.enteredPassword != accountSettings.settingsPassword) {
+				MessageBox(Translate(_T("Senha incorreta.")), Translate(_T("Acesso negado")), MB_OK | MB_ICONWARNING);
+				return;
+			}
+		}
 		if (!settingsDlg)
 		{
 			settingsDlg = new SettingsDlg(this);

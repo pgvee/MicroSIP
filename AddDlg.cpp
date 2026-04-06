@@ -21,6 +21,7 @@
 #include "AddDlg.h"
 #include "mainDlg.h"
 #include "langpack.h"
+#include "global.h"
 
 AddDlg::AddDlg(CWnd* pParent /*=NULL*/)
 	: CDialog(AddDlg::IDD, pParent)
@@ -69,21 +70,33 @@ void AddDlg::OnClose()
 
 void AddDlg::OnBnClickedOk()
 {
-	CString number;
-	CString name;
-	BOOL presence;
-			
-	GetDlgItem(IDC_EDIT_NUMBER)->GetWindowText(number);
-	number=number.Trim();
-	if (number.GetLength()) {
-		GetDlgItem(IDC_EDIT_NAME)->GetWindowText(name);
-		name=name.Trim();
-		name=name.GetLength()?name:number;
+	Contact contact;
+	GetDlgItem(IDC_EDIT_NUMBER)->GetWindowText(contact.number);
+	contact.number.Trim();
+	if (contact.number.GetLength()) {
+		GetDlgItem(IDC_EDIT_NAME)->GetWindowText(contact.name);
+		contact.name.Trim();
+		if (contact.name.IsEmpty()) contact.name = contact.number;
+		GetDlgItem(IDC_EDIT_EMAIL_CONTACT)->GetWindowText(contact.email);
+		contact.email.Trim();
+		GetDlgItem(IDC_EDIT_DESCRIPTION)->GetWindowText(contact.description);
+		contact.description.Trim();
+		GetDlgItem(IDC_EDIT_CONTACT_TYPE)->GetWindowText(contact.contactType);
+		contact.contactType.Trim();
+		GetDlgItem(IDC_EDIT_INTERNAL_CODE)->GetWindowText(contact.internalCode);
+		contact.internalCode.Trim();
+		GetDlgItem(IDC_EDIT_CORPORATE_NAME)->GetWindowText(contact.corporateName);
+		contact.corporateName.Trim();
+		GetDlgItem(IDC_EDIT_POSITION)->GetWindowText(contact.position);
+		contact.position.Trim();
+		GetDlgItem(IDC_EDIT_DOCUMENT)->GetWindowText(contact.document);
+		contact.document.Trim();
+		contact.presence = ((CButton*)GetDlgItem(IDC_PRESENCE))->GetCheck();
+		contact.directory = FALSE;
 		if (listIndex != -1) {
 			mainDlg->pageContacts->ContactDelete(listIndex, true);
 		}
-		presence = ((CButton*)GetDlgItem(IDC_PRESENCE))->GetCheck();
-		mainDlg->pageContacts->ContactAdd(number, name, presence, -1, TRUE);
+		mainDlg->pageContacts->ContactAdd(contact, TRUE);
 		OnClose();
 	}
 }

@@ -22,6 +22,7 @@
 #include "global.h"
 #include "AddDlg.h"
 #include "BaseDialog.h"
+#include <vector>
 
 class Contacts :
 	public CBaseDialog
@@ -33,7 +34,10 @@ public:
 	AddDlg* addDlg;
 	BOOL isSubscribed;
 
-	bool ContactAdd(CString number, CString name, char presence, char directory, BOOL save = FALSE, BOOL fromDirectory = FALSE);
+	std::vector<Contact*> contactsList;
+	CString searchText;
+
+	bool ContactAdd(Contact contact, BOOL save = FALSE, BOOL fromDirectory = FALSE);
 
 	void ContactDelete(int i, bool notSave = false);
 	void ContactsSave();
@@ -55,6 +59,9 @@ private:
 	void ContactDecode(CString str, CString &number, CString &name, BOOL &presence, BOOL &fromDirectory);
 	void MessageDlgOpen(BOOL isCall = FALSE, BOOL hasVideo = FALSE);
 	void DefaultItemAction(int i);
+	void UpdateListItem(CListCtrl* list, int i, Contact* pContact);
+	bool MatchesFilter(Contact* pContact);
+	void RefreshList();
 
 protected:
 	virtual BOOL OnInitDialog();
@@ -64,16 +71,17 @@ public:
 	afx_msg void OnBnClickedOk();
 	afx_msg void OnBnClickedCancel();
 	afx_msg void OnMenuCallPickup();
-	afx_msg void OnMenuCall(); 
+	afx_msg void OnMenuCall();
 	afx_msg void OnMenuChat();
-	afx_msg void OnMenuAdd(); 
-	afx_msg void OnMenuEdit(); 
-	afx_msg void OnMenuCopy(); 
-	afx_msg void OnMenuDelete(); 
+	afx_msg void OnMenuAdd();
+	afx_msg void OnMenuEdit();
+	afx_msg void OnMenuCopy();
+	afx_msg void OnMenuDelete();
 	afx_msg LRESULT OnContextMenu(WPARAM wParam,LPARAM lParam);
 	afx_msg void OnNMDblclkContacts(NMHDR *pNMHDR, LRESULT *pResult);
+	afx_msg void OnEnChangeSearchContacts();
 #ifdef _GLOBAL_VIDEO
-	afx_msg void OnMenuCallVideo(); 
+	afx_msg void OnMenuCallVideo();
 #endif
 
 };

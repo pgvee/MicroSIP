@@ -40,6 +40,7 @@ BOOL Contacts::OnInitDialog()
 {
 	CBaseDialog::OnInitDialog();
 
+	AutoMove(IDC_SEARCH_CONTACTS,0,0,100,0);
 	AutoMove(IDC_CONTACTS,0,0,100,100);
 
 	TranslateDialog(this->m_hWnd);
@@ -57,9 +58,19 @@ BOOL Contacts::OnInitDialog()
 	imageList->Add(theApp.LoadIcon(IDI_BUSY));
 	imageList->Add(theApp.LoadIcon(IDI_DEFAULT));
 
-
 	CListCtrl *list= (CListCtrl*)GetDlgItem(IDC_CONTACTS);
+	list->SetExtendedStyle(LVS_EX_FULLROWSELECT | LVS_EX_HEADERDRAGDROP);
 	list->SetImageList(imageList,LVSIL_SMALL);
+
+	list->InsertColumn(0, _T("Nome"), LVCFMT_LEFT, 120);
+	list->InsertColumn(1, _T("Descricao"), LVCFMT_LEFT, 100);
+	list->InsertColumn(2, _T("Telefone"), LVCFMT_LEFT, 100);
+	list->InsertColumn(3, _T("E-mail"), LVCFMT_LEFT, 120);
+	list->InsertColumn(4, _T("Razao Social"), LVCFMT_LEFT, 120);
+	list->InsertColumn(5, _T("Documento"), LVCFMT_LEFT, 90);
+	list->InsertColumn(6, _T("Cod. Interno"), LVCFMT_LEFT, 80);
+	list->InsertColumn(7, _T("Cargo"), LVCFMT_LEFT, 80);
+	list->InsertColumn(8, _T("Tipo"), LVCFMT_LEFT, 60);
 
 	ContactsLoad();
 
@@ -89,6 +100,7 @@ BEGIN_MESSAGE_MAP(Contacts, CBaseDialog)
 	ON_COMMAND(ID_DELETE,OnMenuDelete)
 	ON_MESSAGE(WM_CONTEXTMENU,OnContextMenu)
 	ON_NOTIFY(NM_DBLCLK, IDC_CONTACTS, &Contacts::OnNMDblclkContacts)
+	ON_EN_CHANGE(IDC_SEARCH_CONTACTS, &Contacts::OnEnChangeSearchContacts)
 #ifdef _GLOBAL_VIDEO
 	ON_COMMAND(ID_VIDEOCALL,OnMenuCallVideo)
 #endif
@@ -246,6 +258,13 @@ void Contacts::OnMenuAdd()
 	addDlg->listIndex = -1;
 	addDlg->GetDlgItem(IDC_EDIT_NUMBER)->SetWindowText(_T(""));
 	addDlg->GetDlgItem(IDC_EDIT_NAME)->SetWindowText(_T(""));
+	addDlg->GetDlgItem(IDC_EDIT_EMAIL_CONTACT)->SetWindowText(_T(""));
+	addDlg->GetDlgItem(IDC_EDIT_DESCRIPTION)->SetWindowText(_T(""));
+	addDlg->GetDlgItem(IDC_EDIT_CONTACT_TYPE)->SetWindowText(_T(""));
+	addDlg->GetDlgItem(IDC_EDIT_INTERNAL_CODE)->SetWindowText(_T(""));
+	addDlg->GetDlgItem(IDC_EDIT_CORPORATE_NAME)->SetWindowText(_T(""));
+	addDlg->GetDlgItem(IDC_EDIT_POSITION)->SetWindowText(_T(""));
+	addDlg->GetDlgItem(IDC_EDIT_DOCUMENT)->SetWindowText(_T(""));
 	((CButton *)addDlg->GetDlgItem(IDC_PRESENCE))->SetCheck(0);
 	addDlg->GetDlgItem(IDC_EDIT_NUMBER)->SetFocus();
 }
@@ -261,6 +280,13 @@ void Contacts::OnMenuEdit()
 	Contact *pContact = (Contact *) list->GetItemData(i);
 	addDlg->GetDlgItem(IDC_EDIT_NUMBER)->SetWindowText(pContact->number);
 	addDlg->GetDlgItem(IDC_EDIT_NAME)->SetWindowText(pContact->name);
+	addDlg->GetDlgItem(IDC_EDIT_EMAIL_CONTACT)->SetWindowText(pContact->email);
+	addDlg->GetDlgItem(IDC_EDIT_DESCRIPTION)->SetWindowText(pContact->description);
+	addDlg->GetDlgItem(IDC_EDIT_CONTACT_TYPE)->SetWindowText(pContact->contactType);
+	addDlg->GetDlgItem(IDC_EDIT_INTERNAL_CODE)->SetWindowText(pContact->internalCode);
+	addDlg->GetDlgItem(IDC_EDIT_CORPORATE_NAME)->SetWindowText(pContact->corporateName);
+	addDlg->GetDlgItem(IDC_EDIT_POSITION)->SetWindowText(pContact->position);
+	addDlg->GetDlgItem(IDC_EDIT_DOCUMENT)->SetWindowText(pContact->document);
 	((CButton *)addDlg->GetDlgItem(IDC_PRESENCE))->SetCheck(pContact->presence);
 }
 
@@ -291,6 +317,8 @@ void Contacts::ContactDelete(int i, bool notSave)
 	CListCtrl *list= (CListCtrl*)GetDlgItem(IDC_CONTACTS);
 	Contact *pContact = (Contact *) list->GetItemData(i);
 	PresenceUnsubsribeOne(pContact);
+	auto it = std::find(contactsList.begin(), contactsList.end(), pContact);
+	if (it != contactsList.end()) contactsList.erase(it);
 	delete pContact;
 	list->DeleteItem(i);
 	if (!notSave) {
@@ -302,51 +330,100 @@ void Contacts::ContactClear()
 {
 	CListCtrl *list= (CListCtrl*)GetDlgItem(IDC_CONTACTS);
 	list->DeleteAllItems();
+	for (Contact* p : contactsList) delete p;
+	contactsList.clear();
 }
 
-bool Contacts::ContactAdd(CString number, CString name, char presence, char directory, BOOL save, BOOL fromDirectory)
+void Contacts::UpdateListItem(CListCtrl* list, int i, Contact* pContact)
+{
+	list->SetItemText(i, 0, pContact->name);
+	list->SetItemText(i, 1, pContact->description);
+	list->SetItemText(i, 2, pContact->number);
+	list->SetItemText(i, 3, pContact->email);
+	list->SetItemText(i, 4, pContact->corporateName);
+	list->SetItemText(i, 5, pContact->document);
+	list->SetItemText(i, 6, pContact->internalCode);
+	list->SetItemText(i, 7, pContact->position);
+	list->SetItemText(i, 8, pContact->contactType);
+}
+
+bool Contacts::MatchesFilter(Contact* pContact)
+{
+	if (searchText.IsEmpty()) return true;
+	CString t;
+	t = pContact->name;         t.MakeLower(); if (t.Find(searchText) >= 0) return true;
+	t = pContact->number;       t.MakeLower(); if (t.Find(searchText) >= 0) return true;
+	t = pContact->email;        t.MakeLower(); if (t.Find(searchText) >= 0) return true;
+	t = pContact->description;  t.MakeLower(); if (t.Find(searchText) >= 0) return true;
+	t = pContact->contactType;  t.MakeLower(); if (t.Find(searchText) >= 0) return true;
+	t = pContact->internalCode; t.MakeLower(); if (t.Find(searchText) >= 0) return true;
+	t = pContact->corporateName;t.MakeLower(); if (t.Find(searchText) >= 0) return true;
+	t = pContact->position;     t.MakeLower(); if (t.Find(searchText) >= 0) return true;
+	t = pContact->document;     t.MakeLower(); if (t.Find(searchText) >= 0) return true;
+	return false;
+}
+
+void Contacts::RefreshList()
 {
 	CListCtrl *list= (CListCtrl*)GetDlgItem(IDC_CONTACTS);
+	list->DeleteAllItems();
+	for (Contact* pContact : contactsList) {
+		if (MatchesFilter(pContact)) {
+			int i = list->InsertItem(LVIF_TEXT|LVIF_PARAM|LVIF_IMAGE, list->GetItemCount(),
+				pContact->name, 0, 0, pContact->image, (LPARAM)pContact);
+			UpdateListItem(list, i, pContact);
+		}
+	}
+}
+
+void Contacts::OnEnChangeSearchContacts()
+{
+	GetDlgItem(IDC_SEARCH_CONTACTS)->GetWindowText(searchText);
+	searchText.MakeLower();
+	RefreshList();
+}
+
+bool Contacts::ContactAdd(Contact contact, BOOL save, BOOL fromDirectory)
+{
+	if (contact.name.IsEmpty()) {
+		contact.name = contact.number;
+	}
 	if (fromDirectory || save) {
-		int count = list->GetItemCount();
-		for (int i=0;i<count;i++) {
-			Contact *pContact = (Contact *) list->GetItemData(i);
-			CString contactData;
-			if (pContact->number == number) {
+		for (Contact* pContact : contactsList) {
+			if (pContact->number == contact.number) {
 				pContact->candidate = FALSE;
 				bool changed = false;
-				if (!name.IsEmpty() && name!=pContact->name) {
-					list->SetItemText(i,0,name);
-					pContact->name=name;
+				if (!contact.name.IsEmpty() && contact.name != pContact->name) {
+					pContact->name = contact.name;
 					changed = true;
 				}
-				if (presence!=-1 && presence!=pContact->presence) {
-					pContact->presence=presence;
-					if (presence>0) {
+				if (contact.presence != -1 && contact.presence != pContact->presence) {
+					pContact->presence = contact.presence;
+					if (contact.presence > 0) {
 						PresenceSubsribeOne(pContact);
 					}
 					changed = true;
 				}
-				if (!fromDirectory && directory!=-1 && directory!=pContact->directory) {
-					pContact->directory=directory;
+				if (!fromDirectory && contact.directory != -1 && contact.directory != pContact->directory) {
+					pContact->directory = contact.directory;
 					changed = true;
 				}
 				if (save && changed) {
+					RefreshList();
 					ContactsSave();
 				}
 				return changed;
 			}
 		}
 	}
-	if (name.IsEmpty()) {
-		name = number;
+	Contact *pContact = new Contact(contact);
+	contactsList.push_back(pContact);
+	if (MatchesFilter(pContact)) {
+		CListCtrl *list= (CListCtrl*)GetDlgItem(IDC_CONTACTS);
+		int i = list->InsertItem(LVIF_TEXT|LVIF_PARAM|LVIF_IMAGE, list->GetItemCount(),
+			pContact->name, 0, 0, 7, (LPARAM)pContact);
+		UpdateListItem(list, i, pContact);
 	}
-	Contact *pContact =  new Contact();
-	pContact->number = number;
-	pContact->name = name;
-	pContact->presence = presence>0;
-	pContact->directory = directory>0;
-	int i = list->InsertItem(LVIF_TEXT|LVIF_PARAM|LVIF_IMAGE,0,name,0,0,7,(LPARAM)pContact);
 	if (save) {
 		ContactsSave();
 	}
@@ -358,29 +435,33 @@ bool Contacts::ContactAdd(CString number, CString name, char presence, char dire
 
 void Contacts::ContactsSave()
 {
-	CXMLFile xmlFile; 
+	CXMLFile xmlFile;
 	CXMLElement* xmlRoot = new CXMLElement();
 	xmlRoot->Create(_T("XML:ROOT"), XET_TAG);
 	CXMLElement* xmlContacts = new CXMLElement();
 	xmlContacts->Create(_T("contacts"), XET_TAG);
 	xmlRoot->AppendChild(xmlContacts);
-	CListCtrl *list= (CListCtrl*)GetDlgItem(IDC_CONTACTS);
-	int count = list->GetItemCount();
-	CXMLElement* xmlContact;
-	CXMLElement* xmlAttr;
-	for (int i=0;i<count;i++) {
-		Contact *pContact = (Contact *) list->GetItemData(i);
-		xmlContact = new CXMLElement();
+
+	auto saveAttr = [](CXMLElement* xmlContact, const TCHAR* attrName, CString value) {
+		CXMLElement* xmlAttr = new CXMLElement();
+		xmlAttr->Create(attrName, XET_ATTRIBUTE);
+		xmlAttr->SetValue(AnsiToUnicode(Utf8EncodeUcs2(XMLEntityEncode(value))).GetBuffer());
+		xmlContact->AppendChild(xmlAttr);
+	};
+
+	for (Contact* pContact : contactsList) {
+		CXMLElement* xmlContact = new CXMLElement();
 		xmlContact->Create(_T("contact"), XET_TAG);
-		xmlAttr = new CXMLElement();
-		xmlAttr->Create(_T("number"), XET_ATTRIBUTE);
-		xmlAttr->SetValue(AnsiToUnicode(Utf8EncodeUcs2(XMLEntityEncode(pContact->number))).GetBuffer());
-		xmlContact->AppendChild(xmlAttr);
-		xmlAttr = new CXMLElement();
-		xmlAttr->Create(_T("name"), XET_ATTRIBUTE);
-		xmlAttr->SetValue(AnsiToUnicode(Utf8EncodeUcs2(XMLEntityEncode(pContact->name))).GetBuffer());
-		xmlContact->AppendChild(xmlAttr);
-		xmlAttr = new CXMLElement();
+		saveAttr(xmlContact, _T("number"),       pContact->number);
+		saveAttr(xmlContact, _T("name"),         pContact->name);
+		saveAttr(xmlContact, _T("email"),        pContact->email);
+		saveAttr(xmlContact, _T("description"),  pContact->description);
+		saveAttr(xmlContact, _T("contactType"),  pContact->contactType);
+		saveAttr(xmlContact, _T("internalCode"), pContact->internalCode);
+		saveAttr(xmlContact, _T("corporateName"),pContact->corporateName);
+		saveAttr(xmlContact, _T("position"),     pContact->position);
+		saveAttr(xmlContact, _T("document"),     pContact->document);
+		CXMLElement* xmlAttr = new CXMLElement();
 		xmlAttr->Create(_T("presence"), XET_ATTRIBUTE);
 		xmlAttr->SetValue(pContact->presence?_T("1"):_T("0"));
 		xmlContact->AppendChild(xmlAttr);
@@ -410,30 +491,33 @@ void Contacts::ContactsLoad()
 				while (xmlContact) {
 					if (xmlContact->GetElementType() == XET_TAG) {
 						CXMLElement *xmlAttr = xmlContact->GetFirstChild();
-						CString number;
-						CString name;
-						BOOL presence = FALSE;
-						BOOL directory = FALSE;
+						Contact contact;
 						CString rab;
 						while (xmlAttr) {
 							if (xmlAttr->GetElementType() == XET_ATTRIBUTE) {
 								CString attrName = xmlAttr->GetElementName();
-								if (attrName == _T("number")) {
-									number = XMLEntityDecode(Utf8DecodeUni(UnicodeToAnsi(xmlAttr->GetValue())));
-								} else if (attrName == _T("name")) {
-									name = XMLEntityDecode(Utf8DecodeUni(UnicodeToAnsi(xmlAttr->GetValue())));
-								} else if (attrName == _T("presence")) {
+								CString val = XMLEntityDecode(Utf8DecodeUni(UnicodeToAnsi(xmlAttr->GetValue())));
+								if (attrName == _T("number"))        contact.number       = val;
+								else if (attrName == _T("name"))     contact.name         = val;
+								else if (attrName == _T("email"))    contact.email        = val;
+								else if (attrName == _T("description"))  contact.description  = val;
+								else if (attrName == _T("contactType"))  contact.contactType  = val;
+								else if (attrName == _T("internalCode")) contact.internalCode = val;
+								else if (attrName == _T("corporateName"))contact.corporateName= val;
+								else if (attrName == _T("position"))     contact.position     = val;
+								else if (attrName == _T("document"))     contact.document     = val;
+								else if (attrName == _T("presence")) {
 									rab = xmlAttr->GetValue();
-									presence = rab==_T("1");
+									contact.presence = rab==_T("1");
 								} else if (attrName == _T("directory")) {
 									rab = xmlAttr->GetValue();
-									directory = rab==_T("1");
+									contact.directory = rab==_T("1");
 								}
 							}
 							xmlAttr = xmlContact->GetNextChild();
 						}
-						if (!number.IsEmpty()) {
-							ContactAdd(number, name, presence, directory, FALSE);
+						if (!contact.number.IsEmpty()) {
+							ContactAdd(contact, FALSE);
 						}
 					}
 					xmlContact = xmlContacts->GetNextChild();
@@ -454,7 +538,12 @@ void Contacts::ContactsLoad()
 				BOOL presence;
 				BOOL directory;
 				ContactDecode(ptr, number, name, presence, directory);
-				ContactAdd(number, name, presence, directory, FALSE);
+				Contact c;
+				c.number = number;
+				c.name = name;
+				c.presence = presence;
+				c.directory = directory;
+				ContactAdd(c, FALSE);
 			} else {
 				break;
 			}
@@ -520,20 +609,13 @@ void Contacts::ContactDecode(CString str, CString &number, CString &name, BOOL &
 
 CString Contacts::GetNameByNumber(CString number)
 {
-	CString name;
-	CListCtrl *list= (CListCtrl*)GetDlgItem(IDC_CONTACTS);
-
 	CString sipURI = GetSIPURI(number);
-	int n = list->GetItemCount();
-	for (int i=0; i<n; i++) {
-		Contact* pContact = (Contact *) list->GetItemData(i);
-		if (GetSIPURI(pContact->number) == sipURI)
-		{
-			name = pContact->name;
-			break;
+	for (Contact* pContact : contactsList) {
+		if (GetSIPURI(pContact->number) == sipURI) {
+			return pContact->name;
 		}
 	}
-	return name;
+	return _T("");
 }
 
 void Contacts::PresenceSubsribeOne(Contact *pContact)
@@ -573,10 +655,7 @@ void Contacts::PresenceSubsribe()
 	if (!isSubscribed)
 	{
 		isSubscribed=TRUE;
-		CListCtrl *list= (CListCtrl*)GetDlgItem(IDC_CONTACTS);
-		int n = list->GetItemCount();
-		for (int i=0; i<n; i++) {
-			Contact *pContact = (Contact *) list->GetItemData(i);
+		for (Contact* pContact : contactsList) {
 			PresenceSubsribeOne(pContact);
 		}
 	}
@@ -592,10 +671,12 @@ void Contacts::PresenceUnsubsribe()
 		pjsua_buddy_del(ids[i]);
 	}
 	if (::IsWindow(this->m_hWnd)) {
+		for (Contact* pContact : contactsList) {
+			pContact->image = 7;
+		}
 		CListCtrl *list= (CListCtrl *)GetDlgItem(IDC_CONTACTS);
 		int n = list->GetItemCount();
-		for (int i=0; i<n; i++)
-		{
+		for (int i=0; i<n; i++) {
 			list->SetItem(i, 0, LVIF_IMAGE, 0, 7, 0, 0, 0);
 		}
 	}
@@ -604,28 +685,30 @@ void Contacts::PresenceUnsubsribe()
 
 void Contacts::SetCanditates()
 {
-	CListCtrl *list= (CListCtrl*)GetDlgItem(IDC_CONTACTS);
-	int count = list->GetItemCount();
-	for (int i=0;i<count;i++)
-	{
-		Contact *pContact = (Contact *) list->GetItemData(i);
+	for (Contact* pContact : contactsList) {
 		if (pContact->directory) {
 			pContact->candidate = TRUE;
 		}
 	}
 }
+
 int Contacts::DeleteCanditates()
 {
-	CListCtrl *list= (CListCtrl*)GetDlgItem(IDC_CONTACTS);
-	int count = list->GetItemCount();
 	int deleted = 0;
-	for (int i=0;i<count;i++)
-	{
-		Contact *pContact = (Contact *) list->GetItemData(i);
-		if (pContact->candidate) {
-			ContactDelete(i, true);
-			count--;
-			i--;
+	CListCtrl *list= (CListCtrl*)GetDlgItem(IDC_CONTACTS);
+	for (int i = (int)contactsList.size() - 1; i >= 0; i--) {
+		if (contactsList[i]->candidate) {
+			PresenceUnsubsribeOne(contactsList[i]);
+			// remove from list control if visible
+			int count = list->GetItemCount();
+			for (int j = 0; j < count; j++) {
+				if ((Contact*)list->GetItemData(j) == contactsList[i]) {
+					list->DeleteItem(j);
+					break;
+				}
+			}
+			delete contactsList[i];
+			contactsList.erase(contactsList.begin() + i);
 			deleted++;
 		}
 	}

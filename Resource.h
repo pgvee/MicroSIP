@@ -212,6 +212,16 @@
 #define IDC_BALANCE_URL                 1147
 #define IDC_CHECK1                      1148
 #define IDC_AUTO_TRANSFER_ENABLE        1148
+#define IDC_EDIT_EMAIL_CONTACT          1149
+#define IDC_EDIT_DESCRIPTION            1150
+#define IDC_EDIT_CONTACT_TYPE           1151
+#define IDC_EDIT_INTERNAL_CODE          1152
+#define IDC_EDIT_CORPORATE_NAME         1153
+#define IDC_EDIT_POSITION               1154
+#define IDC_EDIT_DOCUMENT               1155
+#define IDC_SETTINGS_PASSWORD           1156
+#define IDC_SEARCH_CONTACTS             1157
+#define IDD_PASSWORD                    180
 #define ID_ACCOUNT_ADD                  32771
 #define ID_ADD                          32775
 #define ID_ALWAYS_ON_TOP                32776
