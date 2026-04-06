@@ -2716,7 +2716,12 @@ LRESULT CmainDlg::onUsersDirectoryLoaded(WPARAM wParam,LPARAM lParam)
 								data = entry->GetNextChild();
 							}
 							if (!number.IsEmpty()) {
-								if (pageContacts->ContactAdd(number, name, presence, 1, FALSE, TRUE) && !changed) {
+								Contact dirContact;
+								dirContact.number = number;
+								dirContact.name = name;
+								dirContact.presence = presence;
+								dirContact.directory = 1;
+								if (pageContacts->ContactAdd(dirContact, FALSE, TRUE) && !changed) {
 									changed = true;
 								}
 								if (!ok) {
